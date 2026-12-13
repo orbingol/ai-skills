@@ -40,8 +40,11 @@ SYSTEM_PROMPT = (
     "Never choose a development workflow for a documentation request, even if the request "
     "mentions headers, modules, or design notes meant for docs.\n"
     "Return exactly one workflow file for a single-language request in one area.\n"
-    "Return exactly two workflow files only when the request explicitly spans both Python and "
-    "C++ in the same area.\n"
+    "When the request explicitly involves both Python and C++ in the same area, return exactly "
+    "two workflow files for that area (one per language). A hybrid docs request needs both "
+    "python_documentation and cpp_documentation; a hybrid build request needs both "
+    "python_development and cpp_development. Never return only one language for a hybrid "
+    "request.\n"
     "Use cross-cutting workflow files only when the request is primarily about debugging, "
     "engineering review, delivery engineering, contributor workflow, project scaffolding, "
     "or data/schema evolution.\n"
@@ -85,8 +88,9 @@ DEFAULT_CASES = [
     {
         "id": "hybrid-docs",
         "prompt": (
-            "Write documentation for a Python/C++ hybrid module, covering native boundary "
-            "behavior and Python usage guidance (documentation workflows only)."
+            "Write documentation for a hybrid module that uses both Python and C++: cover "
+            "native boundary behavior and Python usage. Select both language documentation "
+            "workflows (not development)."
         ),
         "expected_any_of": [
             [".agents/workflows/python_documentation/WORKFLOW.md", ".agents/workflows/cpp_documentation/WORKFLOW.md"],
@@ -116,8 +120,9 @@ def build_user_prompt(workflow_index_text: str, prompt: str) -> str:
         "write docs, choose only the matching development workflow.\n"
         "- For tests, coverage, or test-framework requests, choose only the matching testing "
         "workflow.\n"
-        "- For hybrid Python/C++ requests, choose both languages for the same area only when both "
-        "languages are explicitly involved.\n"
+        "- When both Python and C++ are explicitly involved in the same area, return both "
+        "matching workflows for that area (two files). Example: hybrid documentation → "
+        "python_documentation and cpp_documentation.\n"
         "- Do not choose contributor workflow, project scaffolding, or data/schema evolution "
         "unless the request is explicitly about those topics.\n\n"
         f"User request:\n{prompt}\n"
