@@ -6,7 +6,7 @@
 # <Title: what the plan delivers>
 
 | Version | Date and time | Summary |
-|---|---|---|
+| --- | --- | --- |
 | v1.0.0 | YYYY-MM-DD HH:MM TZ | Initial plan |
 
 ## Summary
@@ -60,7 +60,7 @@ When there are none, write `No open points.` in their place.
 client's rule syntax, or "None needed."):
 
 | Capability | Used by | Why |
-|---|---|---|
+| --- | --- | --- |
 | edit the plans directory | orchestrator | tick the TODO, record deviations |
 | run the project's linters | S2, S4 | Done when checks |
 | read-only git inspect (diff, status) | S5 | inspect changes |
@@ -68,7 +68,7 @@ client's rule syntax, or "None needed."):
 Not pre-approved, they keep their prompt: commit (S6), push (S7).
 
 | Step | Title | Serves | Depends on | Group | Model | Skill | Uses |
-|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | <title> | G1 | — | A | Auto | — | D1 |
 
 **S1. <Imperative title>.** Group A, no dependencies.
@@ -82,11 +82,10 @@ Not pre-approved, they keep their prompt: commit (S6), push (S7).
 - **Done when:** <check>
 - **Gate:** <approval, or none>
 
-```mermaid
+```
 flowchart LR
     S1 --> S2
-```
-
+```text
 (The graph goes under the overview table, and only when the plan has more
 than about five steps.)
 
@@ -129,7 +128,7 @@ References are at `<short sha>` on `<branch>`.
 
 - [ ] **S1. <Short imperative title>:** <what exists when it's done> (G1)
 - [ ] **S2. <Short imperative title>:** <what exists when it's done> (G1, user)
-````
+```
 
 Follow up is the one optional section: leave it out when it has nothing to
 hold. The revision table, Audit (its Plan Audit result), Changelog and TODO

@@ -45,7 +45,7 @@ it applies. The companion skill `/local.plan-execute` carries a plan out and
 reads this skill's files; this skill never depends on its content.
 
 | File | Read when |
-|---|---|
+| --- | --- |
 | `references/skeleton.md` | writing a plan: before writing the first section |
 | `references/steps.md` | writing the Execution Steps: before the first step |
 | `references/asking.md` | before the first question to the user, while writing or executing |
@@ -96,7 +96,7 @@ reads this skill's files; this skill never depends on its content.
 ## The sections
 
 | Section | Required | Holds | Rules |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Revision table | yes (under the title) | One row per revision of the document | See **Revisions** |
 | Summary | yes | What the plan is about | At most about five lines |
 | Goal | yes | What the output looks like, the expectations, "done when" | Checkable items G1, G2, …; each one served by at least one step |
@@ -132,7 +132,7 @@ be a small document change.
 
 ```markdown
 | Version | Date and time | Summary |
-|---|---|---|
+| --- | --- | --- |
 | v1.0.0 | YYYY-MM-DD HH:MM TZ | Initial plan |
 | v1.0.1 | YYYY-MM-DD HH:MM TZ | <one short line: what changed> |
 ```
@@ -159,7 +159,7 @@ be a small document change.
 not how important the change is. When two levels fit, take the lower.
 
 | Bump | When | Examples |
-|---|---|---|
+| --- | --- | --- |
 | **Patch** (`v1.0.0` → `v1.0.1`) | Edits inside the existing sections, which all stay | Wording, editing, style; regular content updates, such as a new, removed or changed step, decision, goal item or open point, an open point's answer, a design change inside a decision; audit updates (Plan Audit result, Code Audit, Recorded Deviations) |
 | **Minor** (`v1.0.1` → `v1.1.0`) | One section is completely rewritten, or one section is added or removed | Rewriting Methodology and Design; adding Follow up; dropping a section |
 | **Major** (`v1.1.0` → `v2.0.0`) | The whole plan or most of it changes | Several sections rewritten, added or removed together; a new Goal that makes most steps and decisions obsolete |
@@ -440,7 +440,7 @@ step. The plan's Code Audit section says what will be checked for it.
 A table the executing agent fills in during execution:
 
 | Step | Planned | Done instead | Why | Reference |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | S3 | … | … | the user asked separately | user message, YYYY-MM-DD; commit `abc1234` |
 
 A deviation is fine when it has a reason and a reference.
@@ -669,6 +669,6 @@ refers to them by name. When copying How to work into a plan, write the values
 in, so the plan stands alone.
 
 | Name | Value |
-|---|---|
+| --- | --- |
 | `<plans-dir>` | the harness's project plans directory under `<main-root>`. In a linked worktree, under the main checkout instead (the parent of `git rev-parse --path-format=absolute --git-common-dir`): a worktree has no plans, and removing it deletes what is in it |
 | `<max-subagents>` | `4`, or the client's limit when lower |

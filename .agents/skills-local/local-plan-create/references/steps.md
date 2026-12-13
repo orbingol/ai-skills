@@ -2,7 +2,8 @@
 
 > Reference for the `local.plan-create` skill. Names in **bold** that point to a section (for example **Open Points**, **Revisions**) are sections of `local-plan-create/SKILL.md`.
 
-Rules for the fields of a step beyond the step form in **Execution Steps**: preconditions, files, parallel groups, the model, milestones, clarity, verification steps, and the Permissions list.
+Rules for the fields of a step beyond the step form in **Execution Steps**: preconditions, files, parallel groups, the model, milestones, clarity, verification steps, and the
+Permissions list.
 
 - **Preconditions:** a step that checks the starting state (branch, clean
   tree) serves every goal item it guards; list them.
@@ -64,7 +65,7 @@ Rules for the fields of a step beyond the step form in **Execution Steps**: prec
   agent stops and reports, and anything beyond recording goes back to the
   planner.
 
-### Permissions
+## Permissions
 
 Subagents, especially ones running in the background, can't stop and wait
 for the user's permission prompts: a command that isn't pre-approved may be

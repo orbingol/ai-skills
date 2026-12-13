@@ -1,6 +1,7 @@
 # Upgrading and converting a plan
 
-> Reference for the `local.plan-create` skill. Names in **bold** that point to a section (for example **Asking the user**, **Open Points**) are sections of `local-plan-create/SKILL.md`.
+> Reference for the `local.plan-create` skill. Names in **bold** that point to a section (for example **Asking the user**, **Open Points**) are sections of
+`local-plan-create/SKILL.md`.
 
 ## Upgrading a plan that has no revision table
 

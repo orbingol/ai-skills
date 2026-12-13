@@ -1,6 +1,7 @@
 # Splitting a plan
 
-> Reference for the `local.plan-create` skill. Names in **bold** that point to a section (for example **Asking the user**, **Open Points**) are sections of `local-plan-create/SKILL.md`.
+> Reference for the `local.plan-create` skill. Names in **bold** that point to a section (for example **Asking the user**, **Open Points**) are sections of
+`local-plan-create/SKILL.md`.
 
 Sometimes a plan is better as several. The **main plan** then orchestrates
 **part plans**, each a complete plan in the structure of `SKILL.md` (**The sections**), and the work is

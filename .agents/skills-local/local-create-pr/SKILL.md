@@ -28,7 +28,7 @@ the matching file under `references/` for every task below that needs a
 host-specific command. Do not invent a second tool when one already fits.
 
 | Tool | Reference | When |
-|---|---|---|
+| --- | --- | --- |
 | GitHub (`gh`) | `references/github.md` | `origin` (or the remote the user means) is a GitHub host, or the project names `gh` |
 
 If no row matches, stop and ask which tool to use. Add a new

@@ -209,7 +209,7 @@ file**, which the user can follow and the orchestrator can read.
 - **What the subagent writes.** It appends one line at its start, at each
   milestone, when it is blocked, and when it finishes; never every action:
 
-  ```
+  ```text
   HH:MM | 2/4 | wrote the parser; now the tests | next: run the Done when check
   HH:MM | BLOCKED | needs an approval for X
   HH:MM | done | Done when check passed
@@ -217,7 +217,7 @@ file**, which the user can follow and the orchestrator can read.
 
   The subagent appends with one shell call that also takes the time:
 
-  ```
+  ```bash
   printf '%s | 2/4 | parsed; next: tests\n' "$(date +%H:%M)" >> /abs/S3.md
   ```
 
@@ -267,7 +267,7 @@ item 4, for the one exception.
   Deviations table:
 
   | Step | Planned | Done instead | Why | Reference |
-  |---|---|---|---|---|
+  | --- | --- | --- | --- | --- |
   | S3 | … | … | the user asked separately | user message, YYYY-MM-DD; commit `abc1234` |
 
   A deviation is fine when it has a reason and a reference: a user request, a
@@ -343,6 +343,6 @@ is recorded.
 ## Settings
 
 | Name | Value |
-|---|---|
+| --- | --- |
 | `<planner-dir>` | `../local-plan-create` (sibling of this skill; the folder that defines the plan format) |
 | `<plans-dir>` | the harness's project plans directory under `<main-root>` (same as `/local.plan-create`) |

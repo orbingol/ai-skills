@@ -1,6 +1,7 @@
 # Parallel work while planning
 
-> Reference for the `local.plan-create` skill. Names in **bold** that point to a section (for example **Asking the user**, **Open Points**) are sections of `local-plan-create/SKILL.md`.
+> Reference for the `local.plan-create` skill. Names in **bold** that point to a section (for example **Asking the user**, **Open Points**) are sections of
+`local-plan-create/SKILL.md`.
 
 Building the plan (reading rules and existing plans, surveying the
 repository, collecting references, researching) can be split across

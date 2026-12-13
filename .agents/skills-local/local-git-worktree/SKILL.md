@@ -243,7 +243,7 @@ The values this skill uses. Change them here only; the rest of the file refers
 to them by name.
 
 | Name | Value |
-|---|---|
+| --- | --- |
 | `<worktrees-root>` | `<main-root>/.worktrees` (repo-relative; write absolute paths only when invoking git) |
 | `<plans-dir>` | the harness's project plans directory under `<main-root>` (same as `/local.plan-create`) |
 | `<name-length>` | `40`, the longest `<name>` |
