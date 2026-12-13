@@ -9,6 +9,9 @@ on:
         required: false
         default: "qwen3.5:0.8b"
 
+permissions:
+  contents: read
+
 jobs:
   llm-routing-eval:
     runs-on: ubuntu-26.04
