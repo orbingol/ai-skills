@@ -15,7 +15,7 @@ python scripts/execute_skill.py . \
 Default behavior:
 
 - Includes AGENTS.ollama.md and AGENTS.md (if present) in prompt context.
-- If --file is omitted, uses bootstrap file(s) resolved from --skill as target file(s).
+- If --file is omitted, uses workflow file(s) resolved from --skill as target file(s).
 - You can still pass one or more --file values for specific files to review.
 
 `execute_skill.py` defaults to Ollama’s native chat API at `http://localhost:11434/api/chat`. Optional overrides when running on the host:

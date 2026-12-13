@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
-"""Skill routing evaluator for AGENTS bootstrap selection.
+"""Skill routing evaluator for AGENTS workflow selection.
 
 This script sends a fixed set of routing prompts to an OpenAI-compatible
 chat endpoint (for example Ollama's `/v1/chat/completions`) and validates
-that the selected bootstrap files match expected outcomes.
+that the selected workflow files match expected outcomes.
 
 Environment variables:
 - LLM_EVAL_MODEL: Required model name/tag.
@@ -30,56 +30,56 @@ from urllib.parse import urlparse
 
 SYSTEM_PROMPT = (
     "You are evaluating skill routing for a repository.\n"
-    "Given the AGENTS configuration and a user request, choose which bootstrap markdown "
-    "files under skills/ should be consulted first.\n"
-    "Return exactly one bootstrap file for a single-language request in one area.\n"
-    "Return exactly two bootstrap files only when the request explicitly spans both Python and "
+    "Given the AGENTS configuration and a user request, choose which workflow markdown "
+    "files under .agents/workflows/ should be consulted first.\n"
+    "Return exactly one workflow file for a single-language request in one area.\n"
+    "Return exactly two workflow files only when the request explicitly spans both Python and "
     "C++ in the same area.\n"
-    "Prefer language-specific development, documentation, and testing bootstrap files when "
+    "Prefer language-specific development, documentation, and testing workflow files when "
     "the request clearly targets Python or C++.\n"
-    "Use cross-cutting bootstrap files only when the request is primarily about debugging, "
+    "Use cross-cutting workflow files only when the request is primarily about debugging, "
     "engineering review, delivery engineering, contributor workflow, project scaffolding, "
     "or data/schema evolution.\n"
-    'Return strict JSON only with this schema: {"selected": ["skills/...md", '
+    'Return strict JSON only with this schema: {"selected": [".agents/workflows/.../WORKFLOW.md", '
     '...], "reason": "short text"}.\n'
-    "Only include bootstrap entry files, not lower-level skill files.\n"
+    "Only include workflow entry files, not lower-level skill files.\n"
 )
 
 DEFAULT_CASES = [
     {
         "id": "python-dev-basic",
         "prompt": "Implement a new Python feature and refactor the module design.",
-        "expected_any_of": [["skills/bootstrap_python_development.md"]],
+        "expected_any_of": [[".agents/workflows/python_development/WORKFLOW.md"]],
     },
     {
         "id": "python-testing-basic",
         "prompt": "Add pytest unit tests with strong coverage for a Python API.",
-        "expected_any_of": [["skills/bootstrap_python_testing.md"]],
+        "expected_any_of": [[".agents/workflows/python_testing/WORKFLOW.md"]],
     },
     {
         "id": "cpp-testing-basic",
         "prompt": "Add C++ unit tests using GoogleTest and integrate them with CTest.",
-        "expected_any_of": [["skills/bootstrap_cpp_testing.md"]],
+        "expected_any_of": [[".agents/workflows/cpp_testing/WORKFLOW.md"]],
     },
     {
         "id": "cpp-docs-basic",
         "prompt": "Document a C++ public header with Doxygen comments and native contract notes.",
-        "expected_any_of": [["skills/bootstrap_cpp_documentation.md"]],
+        "expected_any_of": [[".agents/workflows/cpp_documentation/WORKFLOW.md"]],
     },
     {
         "id": "hybrid-dev",
         "prompt": "Build a hybrid Python and C++ extension module with pybind11 and CMake.",
         "expected_any_of": [
-            ["skills/bootstrap_python_development.md", "skills/bootstrap_cpp_development.md"],
-            ["skills/bootstrap_cpp_development.md", "skills/bootstrap_python_development.md"],
+            [".agents/workflows/python_development/WORKFLOW.md", ".agents/workflows/cpp_development/WORKFLOW.md"],
+            [".agents/workflows/cpp_development/WORKFLOW.md", ".agents/workflows/python_development/WORKFLOW.md"],
         ],
     },
     {
         "id": "hybrid-docs",
         "prompt": "Write docs for a Python/C++ hybrid module, including native boundary behavior and Python usage guidance.",
         "expected_any_of": [
-            ["skills/bootstrap_python_documentation.md", "skills/bootstrap_cpp_documentation.md"],
-            ["skills/bootstrap_cpp_documentation.md", "skills/bootstrap_python_documentation.md"],
+            [".agents/workflows/python_documentation/WORKFLOW.md", ".agents/workflows/cpp_documentation/WORKFLOW.md"],
+            [".agents/workflows/cpp_documentation/WORKFLOW.md", ".agents/workflows/python_documentation/WORKFLOW.md"],
         ],
     },
 ]
@@ -90,21 +90,21 @@ def load_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def build_user_prompt(bootstrap_text: str, prompt: str) -> str:
+def build_user_prompt(workflow_index_text: str, prompt: str) -> str:
     """Build the user message consumed by the model for one test case."""
     return (
-        "Authoritative routing map from skills/bootstrap.md:\n"
-        f"{bootstrap_text}\n\n"
+        "Authoritative routing map from .agents/workflows/README.md:\n"
+        f"{workflow_index_text}\n\n"
         "Routing rule reminder:\n"
-        "- Choose the minimal set of bootstrap entry files needed.\n"
+        "- Choose the minimal set of workflow entry files needed.\n"
         "- For implementation, refactoring, design, or module-building requests, choose only the "
-        "matching development bootstrap.\n"
+        "matching development workflow.\n"
         "- Refactoring, architecture, and module design are development tasks, not documentation "
         "tasks, unless the request explicitly asks to write docs or comments.\n"
         "- For tests, coverage, or test-framework requests, choose only the matching testing "
-        "bootstrap.\n"
+        "workflow.\n"
         "- For docs, comments, API docs, or narrative documentation requests, choose only the "
-        "matching documentation bootstrap.\n"
+        "matching documentation workflow.\n"
         "- For hybrid Python/C++ requests, choose both languages for the same area only when both "
         "languages are explicitly involved.\n"
         "- Do not choose contributor workflow, project scaffolding, or data/schema evolution "
@@ -242,7 +242,7 @@ def call_model(system_prompt: str, user_prompt: str) -> dict:
 
 
 def normalize_selected(selected: list[str]) -> list[str]:
-    """Normalize selected bootstrap paths returned by the model."""
+    """Normalize selected workflow paths returned by the model."""
     return [item.strip() for item in selected if isinstance(item, str) and item.strip()]
 
 
@@ -268,10 +268,10 @@ def infer_request_languages(prompt: str) -> list[str]:
 
 
 def filter_selected_for_request(prompt: str, selected: list[str]) -> list[str]:
-    """Trim unrelated bootstrap files from model output based on explicit request scope.
+    """Trim unrelated workflow files from model output based on explicit request scope.
 
     This keeps the evaluation stable for very small models that sometimes over-select
-    adjacent bootstrap files despite choosing the correct primary route.
+    adjacent workflow files despite choosing the correct primary route.
     """
     area = infer_request_area(prompt)
     languages = infer_request_languages(prompt)
@@ -287,7 +287,7 @@ def filter_selected_for_request(prompt: str, selected: list[str]) -> list[str]:
     if not filtered:
         return selected
 
-    # Single-language requests should resolve to a single bootstrap file.
+    # Single-language requests should resolve to a single workflow file.
     if len(languages) <= 1:
         return filtered[:1]
 
@@ -306,16 +306,16 @@ def matches_expected(selected: list[str], expected_any_of: list[list[str]]) -> b
 def main() -> int:
     """Run all routing evaluation cases and return shell-compatible status code."""
     root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd().resolve()
-    bootstrap_path = root / "skills" / "bootstrap.md"
+    workflow_index_path = root / ".agents" / "workflows" / "README.md"
 
-    bootstrap_text = load_text(bootstrap_path)
+    workflow_index_text = load_text(workflow_index_path)
     cases = DEFAULT_CASES
     failures = []
 
     for case in cases:
         result = call_model(
             SYSTEM_PROMPT,
-            build_user_prompt(bootstrap_text, case["prompt"]),
+            build_user_prompt(workflow_index_text, case["prompt"]),
         )
         selected = filter_selected_for_request(case["prompt"], normalize_selected(result.get("selected", [])))
         if not matches_expected(selected, case["expected_any_of"]):

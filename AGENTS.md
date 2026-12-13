@@ -1,6 +1,6 @@
 # AGENTS
 
-Use these bootstrap entry points under `skills/`.
+Use these workflow entry points under `.agents/workflows/`.
 
 ---
 
@@ -21,15 +21,15 @@ Rules:
 
 ---
 
-## Bootstrap Routing
+## Workflow Routing
 
-See `skills/bootstrap.md` for canonical bootstrap entry mappings.
+See `.agents/workflows/README.md` for canonical workflow entry mappings.
 
 ### Stable Cross-Cutting Categories
 
-- Contributor Workflow -> `skills/bootstrap_contributor_workflow.md`
-- Project Scaffolding -> `skills/bootstrap_project_scaffolding.md`
-- Data and Schema Evolution -> `skills/bootstrap_data_schema_evolution.md`
+- Contributor Workflow -> `.agents/workflows/contributor_workflow/WORKFLOW.md`
+- Project Scaffolding -> `.agents/workflows/project_scaffolding/WORKFLOW.md`
+- Data and Schema Evolution -> `.agents/workflows/data_schema_evolution/WORKFLOW.md`
 
 ---
 
@@ -53,4 +53,4 @@ Example overrides:
 
 - Keep this file stable and shared across the repository
 - Use `AGENTS.local.md` for personal or environment-specific customization
-- See `SKILLS.md` for skill authoring and validation workflow
+- See `README.dev.md` for skill authoring and validation workflow
