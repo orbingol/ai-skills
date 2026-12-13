@@ -2,15 +2,21 @@
 
 ## Introduction
 
-This repository contains curated skill definitions, bootstraps, and workflow guidance
+This repository contains curated skill definitions, workflows, and routing guidance
 for AI-assisted software engineering across development, testing, documentation,
 debugging, engineering review, and delivery engineering.
 
 ## How to Use
 
 - Start from [AGENTS.md](AGENTS.md) to understand routing and configuration.
-- Use [skills/bootstrap.md](skills/bootstrap.md) to find the canonical bootstrap entry points.
-- Use [SKILLS.md](SKILLS.md) if you want to create or maintain skills.
+- Use [.agents/workflows/README.md](.agents/workflows/README.md) to find the canonical workflow entry points.
+- Use [README.dev.md](README.dev.md) to create or maintain skills and workflows.
+
+## Layout
+
+- Skills live flat under `.agents/skills/<domain>-<skill>/SKILL.md` (Agent Skills / `SKILL.md` notation).
+  Logical IDs use dots (`testing.unit`); on disk they are hyphenated (`testing-unit`), like GitHub spec-kit.
+- Workflows live under `.agents/workflows/<workflow-key>/WORKFLOW.md` (repo convention for routed entry packs).
 
 ## Scripts
 

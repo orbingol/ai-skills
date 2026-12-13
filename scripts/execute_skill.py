@@ -2,7 +2,7 @@
 
 """Run skill-routed review prompts through an Ollama-compatible endpoint.
 
-This utility resolves skill keys to bootstrap files, loads each bootstrap's
+This utility resolves skill keys to workflow files, loads each workflow's
 priority skill files, builds a single prompt, and sends it to a chat API.
 It supports both OpenAI-compatible chat completions and Ollama's native
 `/api/chat` endpoint.
@@ -70,16 +70,17 @@ def parse_local_config(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     return overrides, aliases
 
 
-def available_bootstrap_keys(root: Path) -> list[str]:
+def available_workflow_keys(root: Path) -> list[str]:
     keys = []
-    for path in sorted((root / "skills").glob("bootstrap_*.md")):
-        if path.name == "bootstrap.md":
-            continue
-        keys.append(path.stem.replace("bootstrap_", "", 1))
+    workflows_root = root / ".agents" / "workflows"
+    if not workflows_root.exists():
+        return keys
+    for path in sorted(workflows_root.glob("*/WORKFLOW.md")):
+        keys.append(path.parent.name)
     return keys
 
 
-def resolve_bootstrap_path(root: Path, key: str) -> Path:
+def resolve_workflow_path(root: Path, key: str) -> Path:
     normalized = snake_case(key)
     local_overrides, local_aliases = parse_local_config(root / "AGENTS.local.md")
 
@@ -87,7 +88,7 @@ def resolve_bootstrap_path(root: Path, key: str) -> Path:
         normalized = local_aliases[normalized]
 
     resolved: Path | None = None
-    default_candidate = root / "skills" / f"bootstrap_{normalized}.md"
+    default_candidate = root / ".agents" / "workflows" / normalized / "WORKFLOW.md"
     if default_candidate.exists():
         resolved = default_candidate
 
@@ -104,24 +105,24 @@ def resolve_bootstrap_path(root: Path, key: str) -> Path:
     if resolved is not None:
         return resolved
 
-    candidates = sorted(set(available_bootstrap_keys(root) + list(local_overrides.keys()) + list(local_aliases.keys())))
+    candidates = sorted(set(available_workflow_keys(root) + list(local_overrides.keys()) + list(local_aliases.keys())))
     hints = difflib.get_close_matches(normalized, candidates, n=5)
     hint_text = ", ".join(hints) if hints else "none"
     raise RuntimeError(f"skill_not_found: {normalized}. nearest_valid_keys: {hint_text}")
 
 
-def parse_priority_files(bootstrap_text: str) -> list[str]:
+def parse_priority_files(workflow_text: str) -> list[str]:
     results: list[str] = []
-    for line in bootstrap_text.splitlines():
+    for line in workflow_text.splitlines():
         m = re.match(r"^\d+\.\s+`([^`]+\.md)`\s*$", line.strip())
         if m:
             results.append(m.group(1))
     return results
 
 
-def load_skill_context(root: Path, bootstrap_path: Path) -> tuple[str, list[tuple[str, str]]]:
-    bootstrap_text = load_text(bootstrap_path)
-    skill_paths = parse_priority_files(bootstrap_text)
+def load_skill_context(root: Path, workflow_path: Path) -> tuple[str, list[tuple[str, str]]]:
+    workflow_text = load_text(workflow_path)
+    skill_paths = parse_priority_files(workflow_text)
     loaded: list[tuple[str, str]] = []
 
     for rel in skill_paths:
@@ -134,7 +135,7 @@ def load_skill_context(root: Path, bootstrap_path: Path) -> tuple[str, list[tupl
             raise RuntimeError(f"Priority skill file missing: {rel}")
         loaded.append((rel, load_text(candidate)))
 
-    return bootstrap_text, loaded
+    return workflow_text, loaded
 
 
 def parse_model_content(content: object) -> str:
@@ -222,7 +223,7 @@ def call_ollama(api_url: str, model: str, prompt: str, timeout: int) -> str:
 def build_prompt(
     task: str,
     agents_specs: list[tuple[Path, str]],
-    selected_bootstraps: list[Path],
+    selected_workflows: list[Path],
     contexts: list[tuple[Path, str, list[tuple[str, str]]]],
     target_files: list[Path],
 ) -> str:
@@ -231,8 +232,8 @@ def build_prompt(
     lines.append(task)
     lines.append("")
 
-    lines.append("Selected bootstrap files:")
-    for path in selected_bootstraps:
+    lines.append("Selected workflow files:")
+    for path in selected_workflows:
         lines.append(f"- {path.as_posix()}")
     lines.append("")
 
@@ -247,9 +248,9 @@ def build_prompt(
             lines.append(spec_text)
             lines.append("")
 
-    for bootstrap_path, bootstrap_text, skills in contexts:
-        lines.append(f"Bootstrap: {bootstrap_path.as_posix()}")
-        lines.append(bootstrap_text)
+    for workflow_path, workflow_text, skills in contexts:
+        lines.append(f"Workflow: {workflow_path.as_posix()}")
+        lines.append(workflow_text)
         lines.append("")
         for rel, content in skills:
             lines.append(f"Skill: {rel}")
@@ -280,7 +281,7 @@ def parse_args() -> argparse.Namespace:
         "--file",
         action="append",
         default=[],
-        help=("Target file path(s) relative to repo. If omitted, the selected bootstrap files from --skill are used as target files."),
+        help=("Target file path(s) relative to repo. If omitted, the selected workflow files from --skill are used as target files."),
     )
     parser.add_argument(
         "--model",
@@ -322,14 +323,14 @@ def main() -> int:
     if not skill_keys:
         raise RuntimeError("At least one --skill value is required")
 
-    selected_bootstraps: list[Path] = []
+    selected_workflows: list[Path] = []
     contexts: list[tuple[Path, str, list[tuple[str, str]]]] = []
 
     for key in skill_keys:
-        bootstrap_path = resolve_bootstrap_path(root, key)
-        bootstrap_text, skills = load_skill_context(root, bootstrap_path)
-        selected_bootstraps.append(bootstrap_path.relative_to(root))
-        contexts.append((bootstrap_path.relative_to(root), bootstrap_text, skills))
+        workflow_path = resolve_workflow_path(root, key)
+        workflow_text, skills = load_skill_context(root, workflow_path)
+        selected_workflows.append(workflow_path.relative_to(root))
+        contexts.append((workflow_path.relative_to(root), workflow_text, skills))
 
     target_files: list[Path] = []
     if args.file:
@@ -343,10 +344,10 @@ def main() -> int:
                 raise RuntimeError(f"Target file does not exist: {rel}")
             target_files.append(candidate.relative_to(root))
     else:
-        # Default to bootstrap files resolved from --skill when no target file is provided.
-        target_files = list(dict.fromkeys(selected_bootstraps))
+        # Default to workflow files resolved from --skill when no target file is provided.
+        target_files = list(dict.fromkeys(selected_workflows))
 
-    prompt = build_prompt(args.prompt, agents_specs, selected_bootstraps, contexts, target_files)
+    prompt = build_prompt(args.prompt, agents_specs, selected_workflows, contexts, target_files)
     response = call_ollama(args.api_url, args.model, prompt, args.timeout)
     print(response)
     return 0

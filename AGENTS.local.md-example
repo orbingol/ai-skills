@@ -1,11 +1,11 @@
 # AGENTS (Local Overrides)
 
 ## Python
-- Documentation: skills/experimental_python_docs.md
-- Testing: skills/property_based_testing.md
+- Documentation: .agents/skills/documentation-experimental-python-docs/SKILL.md
+- Testing: .agents/skills/testing-property-based-testing/SKILL.md
 
 ## Rust
-- Development: skills/bootstrap_rust_development.md
+- Development: .agents/workflows/rust_development/WORKFLOW.md
 
 ## Aliases
 - py_test: python_testing
