@@ -32,11 +32,16 @@ SYSTEM_PROMPT = (
     "You are evaluating skill routing for a repository.\n"
     "Given the AGENTS configuration and a user request, choose which workflow markdown "
     "files under .agents/workflows/ should be consulted first.\n"
+    "First pick the area, then the language:\n"
+    "- documentation: writing docs, comments, Doxygen, docstrings, Sphinx, narrative docs, "
+    "API docs → *_documentation/WORKFLOW.md\n"
+    "- testing: tests, coverage, pytest, GoogleTest, CTest → *_testing/WORKFLOW.md\n"
+    "- development: implement, refactor, design, build modules → *_development/WORKFLOW.md\n"
+    "Never choose a development workflow for a documentation request, even if the request "
+    "mentions headers, modules, or design notes meant for docs.\n"
     "Return exactly one workflow file for a single-language request in one area.\n"
     "Return exactly two workflow files only when the request explicitly spans both Python and "
     "C++ in the same area.\n"
-    "Prefer language-specific development, documentation, and testing workflow files when "
-    "the request clearly targets Python or C++.\n"
     "Use cross-cutting workflow files only when the request is primarily about debugging, "
     "engineering review, delivery engineering, contributor workflow, project scaffolding, "
     "or data/schema evolution.\n"
@@ -63,7 +68,10 @@ DEFAULT_CASES = [
     },
     {
         "id": "cpp-docs-basic",
-        "prompt": "Document a C++ public header with Doxygen comments and native contract notes.",
+        "prompt": (
+            "Write documentation for a C++ public header: add Doxygen comments and native "
+            "contract notes (documentation task, not implementation)."
+        ),
         "expected_any_of": [[".agents/workflows/cpp_documentation/WORKFLOW.md"]],
     },
     {
@@ -76,7 +84,10 @@ DEFAULT_CASES = [
     },
     {
         "id": "hybrid-docs",
-        "prompt": "Write docs for a Python/C++ hybrid module, including native boundary behavior and Python usage guidance.",
+        "prompt": (
+            "Write documentation for a Python/C++ hybrid module, covering native boundary "
+            "behavior and Python usage guidance (documentation workflows only)."
+        ),
         "expected_any_of": [
             [".agents/workflows/python_documentation/WORKFLOW.md", ".agents/workflows/cpp_documentation/WORKFLOW.md"],
             [".agents/workflows/cpp_documentation/WORKFLOW.md", ".agents/workflows/python_documentation/WORKFLOW.md"],
@@ -97,14 +108,14 @@ def build_user_prompt(workflow_index_text: str, prompt: str) -> str:
         f"{workflow_index_text}\n\n"
         "Routing rule reminder:\n"
         "- Choose the minimal set of workflow entry files needed.\n"
-        "- For implementation, refactoring, design, or module-building requests, choose only the "
-        "matching development workflow.\n"
-        "- Refactoring, architecture, and module design are development tasks, not documentation "
-        "tasks, unless the request explicitly asks to write docs or comments.\n"
+        "- Pick area first: documentation vs testing vs development. Paths must match that "
+        "area (*_documentation, *_testing, or *_development).\n"
+        "- For docs, comments, Doxygen, docstrings, Sphinx, API docs, or narrative docs, choose "
+        "only the matching documentation workflow. Do not substitute development.\n"
+        "- For implementation, refactoring, architecture, or module-building without asking to "
+        "write docs, choose only the matching development workflow.\n"
         "- For tests, coverage, or test-framework requests, choose only the matching testing "
         "workflow.\n"
-        "- For docs, comments, API docs, or narrative documentation requests, choose only the "
-        "matching documentation workflow.\n"
         "- For hybrid Python/C++ requests, choose both languages for the same area only when both "
         "languages are explicitly involved.\n"
         "- Do not choose contributor workflow, project scaffolding, or data/schema evolution "
