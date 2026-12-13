@@ -72,10 +72,7 @@ DEFAULT_CASES = [
     },
     {
         "id": "cpp-docs-basic",
-        "prompt": (
-            "Write documentation for a C++ public header: add Doxygen comments and native "
-            "contract notes (documentation task, not implementation)."
-        ),
+        "prompt": ("Write documentation for a C++ public header: add Doxygen comments and native contract notes (documentation task, not implementation)."),
         "expected_any_of": [[".agents/workflows/cpp_documentation/WORKFLOW.md"]],
     },
     {
