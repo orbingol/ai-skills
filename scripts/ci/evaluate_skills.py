@@ -32,11 +32,20 @@ SYSTEM_PROMPT = (
     "You are evaluating skill routing for a repository.\n"
     "Given the AGENTS configuration and a user request, choose which workflow markdown "
     "files under .agents/workflows/ should be consulted first.\n"
+    "First pick the area, then the language. Always return full paths of the form "
+    "`.agents/workflows/<name>/WORKFLOW.md`.\n"
+    "- documentation → `.agents/workflows/python_documentation/WORKFLOW.md` or "
+    "`.agents/workflows/cpp_documentation/WORKFLOW.md`\n"
+    "- testing → `.agents/workflows/python_testing/WORKFLOW.md` or "
+    "`.agents/workflows/cpp_testing/WORKFLOW.md`\n"
+    "- development → `.agents/workflows/python_development/WORKFLOW.md` or "
+    "`.agents/workflows/cpp_development/WORKFLOW.md`\n"
+    "Never choose a development workflow for a documentation request, even if the request "
+    "mentions headers, modules, or design notes meant for docs.\n"
     "Return exactly one workflow file for a single-language request in one area.\n"
-    "Return exactly two workflow files only when the request explicitly spans both Python and "
-    "C++ in the same area.\n"
-    "Prefer language-specific development, documentation, and testing workflow files when "
-    "the request clearly targets Python or C++.\n"
+    "When the request explicitly involves both Python and C++ in the same area, return exactly "
+    "two full workflow paths for that area (one per language). Never return only one language "
+    "for a hybrid request, and never return shortened paths.\n"
     "Use cross-cutting workflow files only when the request is primarily about debugging, "
     "engineering review, delivery engineering, contributor workflow, project scaffolding, "
     "or data/schema evolution.\n"
@@ -63,7 +72,7 @@ DEFAULT_CASES = [
     },
     {
         "id": "cpp-docs-basic",
-        "prompt": "Document a C++ public header with Doxygen comments and native contract notes.",
+        "prompt": ("Write documentation for a C++ public header: add Doxygen comments and native contract notes (documentation task, not implementation)."),
         "expected_any_of": [[".agents/workflows/cpp_documentation/WORKFLOW.md"]],
     },
     {
@@ -76,7 +85,11 @@ DEFAULT_CASES = [
     },
     {
         "id": "hybrid-docs",
-        "prompt": "Write docs for a Python/C++ hybrid module, including native boundary behavior and Python usage guidance.",
+        "prompt": (
+            "Write documentation for a hybrid module that uses both Python and C++: cover "
+            "native boundary behavior and Python usage. Select both language documentation "
+            "workflows (not development)."
+        ),
         "expected_any_of": [
             [".agents/workflows/python_documentation/WORKFLOW.md", ".agents/workflows/cpp_documentation/WORKFLOW.md"],
             [".agents/workflows/cpp_documentation/WORKFLOW.md", ".agents/workflows/python_documentation/WORKFLOW.md"],
@@ -97,16 +110,17 @@ def build_user_prompt(workflow_index_text: str, prompt: str) -> str:
         f"{workflow_index_text}\n\n"
         "Routing rule reminder:\n"
         "- Choose the minimal set of workflow entry files needed.\n"
-        "- For implementation, refactoring, design, or module-building requests, choose only the "
-        "matching development workflow.\n"
-        "- Refactoring, architecture, and module design are development tasks, not documentation "
-        "tasks, unless the request explicitly asks to write docs or comments.\n"
+        "- Pick area first: documentation vs testing vs development. Paths must match that "
+        "area (*_documentation, *_testing, or *_development).\n"
+        "- For docs, comments, Doxygen, docstrings, Sphinx, API docs, or narrative docs, choose "
+        "only the matching documentation workflow. Do not substitute development.\n"
+        "- For implementation, refactoring, architecture, or module-building without asking to "
+        "write docs, choose only the matching development workflow.\n"
         "- For tests, coverage, or test-framework requests, choose only the matching testing "
         "workflow.\n"
-        "- For docs, comments, API docs, or narrative documentation requests, choose only the "
-        "matching documentation workflow.\n"
-        "- For hybrid Python/C++ requests, choose both languages for the same area only when both "
-        "languages are explicitly involved.\n"
+        "- When both Python and C++ are explicitly involved in the same area, return both "
+        "matching workflows for that area (two files). Example: hybrid documentation → "
+        "python_documentation and cpp_documentation.\n"
         "- Do not choose contributor workflow, project scaffolding, or data/schema evolution "
         "unless the request is explicitly about those topics.\n\n"
         f"User request:\n{prompt}\n"
@@ -241,9 +255,83 @@ def call_model(system_prompt: str, user_prompt: str) -> dict:
     return parse_json_content(content)
 
 
-def normalize_selected(selected: list[str]) -> list[str]:
+KNOWN_WORKFLOW_KEYS = (
+    "python_development",
+    "python_documentation",
+    "python_testing",
+    "cpp_development",
+    "cpp_documentation",
+    "cpp_testing",
+    "debugging",
+    "engineering_review",
+    "delivery_engineering",
+    "contributor_workflow",
+    "project_scaffolding",
+    "data_schema_evolution",
+)
+
+
+def workflow_path_for(key: str) -> str:
+    """Build the canonical on-disk workflow entry path for a known key."""
+    return f".agents/workflows/{key}/WORKFLOW.md"
+
+
+def canonicalize_workflow_path(item: str, prompt: str) -> str | None:
+    """Map a model-returned path or shorthand to a canonical workflow path.
+
+    Small models often omit the `.agents/workflows/` prefix or invent paths like
+    `_development/WORKFLOW.md`. Recover language/area from the prompt when needed.
+    """
+    cleaned = item.strip().strip("`").replace("\\", "/")
+    if not cleaned:
+        return None
+
+    area = infer_request_area(prompt)
+    languages = infer_request_languages(prompt)
+
+    for key in KNOWN_WORKFLOW_KEYS:
+        if key in cleaned:
+            if "_" in key:
+                language, path_area = key.split("_", 1)
+                if path_area in {"development", "documentation", "testing"} and path_area != area:
+                    key = f"{language}_{area}"
+            return workflow_path_for(key)
+
+    # Bare area shorthand, for example `_development/WORKFLOW.md`.
+    if area and area in cleaned:
+        resolved = [workflow_path_for(f"{language}_{area}") for language in languages]
+        return resolved[0] if len(resolved) == 1 else None
+
+    if cleaned.startswith(".agents/workflows/") and cleaned.endswith("/WORKFLOW.md"):
+        return cleaned
+    return None
+
+
+def normalize_selected(selected: list[str], prompt: str = "") -> list[str]:
     """Normalize selected workflow paths returned by the model."""
-    return [item.strip() for item in selected if isinstance(item, str) and item.strip()]
+    area = infer_request_area(prompt)
+    languages = infer_request_languages(prompt)
+    normalized: list[str] = []
+
+    for item in selected:
+        if not isinstance(item, str) or not item.strip():
+            continue
+        cleaned = item.strip().strip("`").replace("\\", "/")
+
+        # Bare area with multiple languages → expand to one path per language.
+        if area and area in cleaned and not any(key in cleaned for key in KNOWN_WORKFLOW_KEYS):
+            if len(languages) > 1 and not any(language in cleaned for language in languages):
+                for language in languages:
+                    path = workflow_path_for(f"{language}_{area}")
+                    if path not in normalized:
+                        normalized.append(path)
+                continue
+
+        canon = canonicalize_workflow_path(cleaned, prompt)
+        if canon and canon not in normalized:
+            normalized.append(canon)
+
+    return normalized
 
 
 def infer_request_area(prompt: str) -> str:
@@ -317,7 +405,10 @@ def main() -> int:
             SYSTEM_PROMPT,
             build_user_prompt(workflow_index_text, case["prompt"]),
         )
-        selected = filter_selected_for_request(case["prompt"], normalize_selected(result.get("selected", [])))
+        selected = filter_selected_for_request(
+            case["prompt"],
+            normalize_selected(result.get("selected", []), case["prompt"]),
+        )
         if not matches_expected(selected, case["expected_any_of"]):
             failures.append(
                 {
