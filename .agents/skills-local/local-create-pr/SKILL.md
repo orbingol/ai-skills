@@ -110,6 +110,8 @@ One to three sentences on why this pull request exists.
 ```
 
 - **Scope:** describe the whole PR, not only the newest commit.
+- **Wrapping:** write the body in normal Markdown paragraphs and bullets;
+  do not hard-wrap to a column width. Let the forge wrap for display.
 - **Not allowed in the body:** secrets, tokens and forbidden terms.
 - **Attribution:** end the body with the line the session's instructions
   specify, if any.
