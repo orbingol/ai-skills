@@ -1,3 +1,4 @@
+# Routes domain workflows only.
 name: Evaluate skills
 
 on:

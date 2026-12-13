@@ -16,6 +16,7 @@ debugging, engineering review, and delivery engineering.
 
 - Skills live flat under `.agents/skills/<domain>-<skill>/SKILL.md` (Agent Skills / `SKILL.md` notation).
   Logical IDs use dots (`testing.unit`); on disk they are hyphenated (`testing-unit`), like GitHub spec-kit.
+- Optional / excluded harness skills may live under `.agents/skills-local/` (not discovered with domain skills).
 - Workflows live under `.agents/workflows/<workflow-key>/WORKFLOW.md` (repo convention for routed entry packs).
 
 ## Scripts

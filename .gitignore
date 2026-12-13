@@ -17,3 +17,5 @@ AGENTS.local.md
 
 # Private directories
 .plans/
+.agents/plans/
+.worktrees/
